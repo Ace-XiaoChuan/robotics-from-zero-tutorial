@@ -1,6 +1,6 @@
 # 14 注意力、Transformer 与语言模型
 
-本文行数：157行，预期阅读时长：10分钟
+本文行数：171行，预期阅读时长：10分钟
 
 <a id="developer-overview"></a>
 
@@ -51,18 +51,28 @@
 
 忽略批次与位置编码，按行存储三个 token，指定：
 
-\[
-X=\begin{bmatrix}1&0\\0&1\\1&1\end{bmatrix},\quad
-W_Q=W_K=I_2,\quad W_V=\begin{bmatrix}1&0\\0&2\end{bmatrix}.
-\]
+$$
+X=\begin{bmatrix}
+1 & 0 \\
+0 & 1 \\
+1 & 1
+\end{bmatrix},\quad
+W_Q=W_K=I_2,\quad
+W_V=\begin{bmatrix}
+1 & 0 \\
+0 & 2
+\end{bmatrix}.
+$$
 
 于是 `Q=XW_Q=X`、`K=XW_K=X`、`V=XW_V=[[1,0],[0,2],[1,2]]`。投影矩阵通常通过训练学习；本例是为看清计算而指定的。
 
 缩放点积注意力为：
 
-\[
-A=\operatorname{softmax}_{row}(QK^\top/\sqrt{d_k}+M),\qquad O=AV.
-\]
+$$
+A=\operatorname{softmax}_{\mathrm{row}}\left(
+\frac{QK^\top}{\sqrt{d_k}}+M
+\right),\qquad O=AV.
+$$
 
 `d_k=2`；M 为可选遮罩，未限制的位置为 0，被屏蔽的位置为负无穷。若查询长 T_q、被读取序列长 T_k，则 Q 为 `[T_q,d_k]`、K 为 `[T_k,d_k]`、V 为 `[T_k,d_v]`，A 为 `[T_q,T_k]`、O 为 `[T_q,d_v]`。[原始 Transformer 注意力公式](https://arxiv.org/html/1706.03762v7#S3.SS2)
 
@@ -82,9 +92,13 @@ A=\operatorname{softmax}_{row}(QK^\top/\sqrt{d_k}+M),\qquad O=AV.
 
 自回归模型第二个输入位置只能读取位置 1、2，不能读取位置 3。遮罩矩阵为：
 
-\[
-M=\begin{bmatrix}0&-\infty&-\infty\\0&0&-\infty\\0&0&0\end{bmatrix}.
-\]
+$$
+M=\begin{bmatrix}
+0 & -\infty & -\infty \\
+0 & 0 & -\infty \\
+0 & 0 & 0
+\end{bmatrix}.
+$$
 
 上例第二行的 softmax 变为约 `[0.330238,0.669762,0]`，输出为 `[0.330238,1.339523]`。未来项在归一化之前就被排除，而不是做完 softmax 后随意清零，否则剩余权重和可能小于 1。
 

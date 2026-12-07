@@ -1,6 +1,6 @@
 # 机器人工程学习路线
 
-本文行数：158行，预期阅读时长：8分钟
+本文行数：160行，预期阅读时长：8分钟
 
 主线是机械臂的建模、感知、规划、控制与仿真。路线用于理解知识之间的联系：遇到问题时，找到相关主题，再回查需要的基础。复习从概念和例子开始，推导与代码按需阅读。
 
@@ -127,6 +127,8 @@ Topic 传递连续数据，Service 处理请求与回应，Action 表达带反�
 训练与测试按轨迹或场景划分，预处理统计从训练数据计算。离线动作误差说明预测与示教的差异；闭环 rollout 则观察策略反复执行后的任务成功率、跟踪误差和失败原因。
 
 [机器学习 20 章](../src/machine_learning/README.md)提供算法基础，[18 模仿学习](../src/machine_learning/18_imitation_learning/README.md)解释 BC、DAgger、ACT 与 Diffusion Policy，[20 泛化与迁移](../src/machine_learning/20_generalization_sim2real/README.md)解释独立评估和环境变化。仓库中的采集与分类案例尚未接成完整机器人 BC 闭环案例。
+
+具体深化顺序见[机械臂操作学习路线](../src/machine_learning/robot_learning_roadmap.md)：数据与训练基础 → 低维 BC → 视觉 BC → ACT，再按研究问题选择生成式策略、强化学习或多任务 VLA。
 
 <a id="extensions"></a>
 
