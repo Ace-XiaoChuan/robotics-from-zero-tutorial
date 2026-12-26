@@ -1,6 +1,6 @@
 # 教程与源码目录
 
-本文行数：61行，预期阅读时长：3分钟
+本文行数：64行，预期阅读时长：3分钟
 
 按主题查找教程和代码。各主题的 README 提供概念入口，案例目录保存程序、配置和运行说明；按编号复习已有案例时，使用[案例编号索引](#case-index)。
 
@@ -14,6 +14,7 @@
 | [动力学与控制](control/README.md) | 力矩、单关节与多关节动力学、积分、轨迹与控制 | 各章的小型模型、检查脚本和结果 |
 | [感知与估计](perception/README.md) | 成像标定、位姿、误差传播、Kalman 与时间对齐 | [相机与 AprilTag](perception/examples/camera_and_tags/README.md)、数值检查 |
 | [规划与操作](manipulation/README.md) | 六章 MoveIt / MTC 与五个规划原理专题 | `manipulation/packages/` 中的 ROS 包 |
+| [运动执行与控制系统](motion_execution/README.md) | 从运动请求到关节反馈、执行时序和故障定位 | [i10 案例](motion_execution/cases/aubo_i10/README.md)、[离线回放](motion_execution/01_execution_overview/execution_lab.html) |
 | [数据采集](data_collection/README.md) | 图像、位姿、状态和 episode 保存 | 复用相机与 AprilTag 采集程序 |
 | [机器学习](machine_learning/README.md) | 20 章概念、推导与实现说明 | 01～07 的训练代码、共享教学数值程序、VLM 专题例子 |
 
@@ -32,6 +33,7 @@ src/
 ├── control/           # 动力学、积分与控制
 ├── perception/        # 六章笔记与相机、AprilTag 案例
 ├── manipulation/      # 规划专题、MoveIt / MTC、packages/
+├── motion_execution/  # 轨迹执行、控制系统与 i10 案例
 ├── data_collection/   # 数据采集入口
 └── machine_learning/  # 20 章笔记、训练代码与数值例子
 ```
@@ -57,5 +59,6 @@ src/
 | Lesson 7 | [MuJoCo / MJCF 状态与控制](simulation/mujoco/examples/state_and_control/README.md) |
 | Lesson 8 | [相机、AprilTag 与传感器数据](perception/examples/camera_and_tags/README.md) |
 | Lesson 9 | [模型对齐与末端控制](kinematics/examples/model_alignment/README.md) |
+| Lesson 10 | [i10 右臂运动执行与伺服启动对照](motion_execution/01_execution_overview/README.md) |
 
 [知识索引](../doc/README.md) · [学习路线](../doc/learning-roadmap.md) · [首页](../README.md)

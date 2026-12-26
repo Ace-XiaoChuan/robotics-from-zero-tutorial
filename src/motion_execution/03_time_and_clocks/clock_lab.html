@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>墙钟回拨时，控制循环在等什么？ · 运动执行 03</title>
+  <link rel="stylesheet" href="../01_execution_overview/assets/execution.css">
+  <link rel="stylesheet" href="assets/clock.css">
+  <script defer src="../cases/aubo_i10/clock-trace.js"></script>
+  <script defer src="assets/clock-model.js"></script>
+  <script defer src="assets/clock-scene.js"></script>
+  <script defer src="assets/clock.js"></script>
+</head>
+<body>
+<header><strong>✳　ROBOTICS / FIELD NOTES</strong><a href="README.md">03　阅读本节笔记 ↗</a></header>
+<main>
+  <div class="kicker">MOTION EXECUTION　 /　 CLOCKS</div>
+  <h1>墙钟回拨时，控制循环在等什么？</h1>
+  <p>横轴始终按主机单调时间前进。先对照三种计时方式，再从 i10 日志找出停顿。</p>
+  <nav aria-label="选择章节">
+    <button id="example">01　等待与采样 <small>单关节算例</small></button>
+    <button id="history">02　反馈与断发 <small>i10 真机记录</small></button>
+  </nav>
+  <section class="lab" aria-label="时钟实验台">
+    <div class="stage">
+      <div class="label"><b id="heading"></b><select id="scenario" aria-label="选择时钟条件或试验"></select></div>
+      <div id="chart"></div>
+      <div id="legend" aria-label="查看字段解释"></div>
+    </div>
+    <aside>
+      <div class="label"><b id="phase" aria-live="polite"></b><output id="time"></output></div>
+      <h2 id="title"></h2>
+      <p id="explain"></p>
+      <div id="metrics"></div>
+      <small id="detail"></small>
+    </aside>
+    <div class="transport">
+      <input type="range" id="seek" min="0" max="100000" value="0" aria-label="拖动单调时间线">
+      <div class="row">
+        <button id="play">播放</button><button id="replay">重播</button>
+        <button id="next">下一事件 →</button>
+        <select id="speed" aria-label="播放倍速">
+          <option value="0.5">0.5×</option><option value="1" selected>1×</option>
+          <option value="2">2×</option><option value="4">4×</option>
+        </select>
+        <small id="scale"></small>
+      </div>
+    </div>
+  </section>
+  <p class="tip">点图中位置跳转，点图例查看字段。空格播放或暂停，左右键逐事件查看。每段播完停留在末帧。</p>
+  <details><summary>读图方法、时间模型与原始记录</summary>
+    <p>算例从 0 rad 线性走到 0.050 rad，用时 100 ms。每 20 ms 更新，忽略计算时间与调度延迟。横轴是经过的时间，圆点标出每次查询，纵向高度表示查询的轨迹进度，范围 0～100 ms。阶梯保持最近一次查询值。中排只演示查询时间倒退，实际 JTC 要求采样时间单调递增。</p>
+    <p>真机记录中每个点都是主机收到右臂反馈时的快照。两行各自按本段最小值到最大值绘制，连线只帮助读趋势。上排看反馈序号，下排看控制计数。灰点预览后续数据，两帧之间读数保持不变。回拨量用首两帧接收时刻的单调差减墙钟差估算。</p>
+    <a href="../cases/aubo_i10/README.md#clock">试验出处</a> · <a href="../cases/aubo_i10/clock-trace.js">数据摘录</a> · <a href="assets/clock-model.js">时间模型</a> · <a href="README.md#execution-clock">控制线程与时钟源码导读</a>
+  </details>
+</main>
+</body>
+</html>

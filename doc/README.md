@@ -1,6 +1,6 @@
 # 文档索引
 
-本文行数：60行，预期阅读时长：4分钟
+本文行数：61行，预期阅读时长：4分钟
 
 按主题和问题查找笔记。概念与例子在各章 README 中，较长推导、源码拆解和运行方法由对应章节链接。
 
@@ -16,6 +16,7 @@
 | 动力学与控制 | [章节目录](../src/control/README.md) | 单关节、多关节、积分与反馈控制 |
 | 感知与估计 | [六章目录](../src/perception/README.md) | [相机与 AprilTag](../src/perception/examples/camera_and_tags/README.md) |
 | 规划与操作 | [MoveIt / MTC 与规划原理](../src/manipulation/README.md) | [桌面抓放](../src/manipulation/06_pick_place/README.md) |
+| 运动执行与控制系统 | [八章目录](../src/motion_execution/README.md) | [发出轨迹后谁更新关节目标？](../src/motion_execution/01_execution_overview/README.md) |
 | 数据采集 | [采集入口](../src/data_collection/README.md) | 图像、状态与 episode 保存 |
 | 机器学习 | [20 章导航](../src/machine_learning/README.md) | 分类、回归、神经网络、VLM 与机器人学习 |
 

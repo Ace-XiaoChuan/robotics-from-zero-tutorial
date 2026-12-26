@@ -1,0 +1,12 @@
+#scenario{background:#284448;color:#f3f9f8;border-color:#527471;font-size:.85rem;padding:6px 9px}
+#chart{margin:10px 0}
+svg text{font:13px system-ui,sans-serif;font-variant-numeric:tabular-nums}
+#metrics b{white-space:nowrap}
+#detail{min-height:4.8em}
+#explain{min-height:5.1em}
+@media(max-width:560px){
+  #scenario{font-size:.78rem;padding:5px}
+  svg text{font-size:12px}
+  #explain,#detail{min-height:0}
+  h1{font-size:1.55rem}
+}

@@ -85,7 +85,7 @@ def prepare_data(data_dir, validation_fraction=0.2, split_seed=0):
 
 
 class Policy(nn.Module):
-    """normalized() 用于训练；forward() 接收物理观测，返回未限幅的绝对目标 rad。"""
+    """normalized() 用于训练；forward() 接收物理观测，返回反标准化动作（18.3 为绝对角度 rad，18.6 为位置增量 m）。"""
 
     def __init__(self, stats, width=64):
         super().__init__()

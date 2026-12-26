@@ -1,0 +1,24 @@
+<mujoco model="planar_push">
+  <option timestep="0.002" gravity="0 0 0" integrator="implicitfast"/>
+  <default>
+    <joint type="slide"/>
+    <geom condim="1" solref="0.006 1"/>
+    <position kp="400" kv="13" ctrlrange="-0.15 0.15"/>
+  </default>
+  <worldbody>
+    <body name="tip">
+      <joint name="x" axis="1 0 0"/>
+      <joint name="y" axis="0 1 0"/>
+      <geom type="sphere" size="0.01" mass="0.1"/>
+    </body>
+    <body name="block">
+      <joint axis="1 0 0" damping="3"/>
+      <joint axis="0 1 0" damping="3"/>
+      <geom type="box" size="0.02 0.02 0.02" mass="0.05"/>
+    </body>
+  </worldbody>
+  <actuator>
+    <position joint="x"/>
+    <position joint="y"/>
+  </actuator>
+</mujoco>

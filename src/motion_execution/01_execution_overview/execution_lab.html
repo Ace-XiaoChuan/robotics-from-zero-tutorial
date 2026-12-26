@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>从接收轨迹到停稳 · i10 运动执行回放</title>
+  <link rel="stylesheet" href="assets/execution.css">
+  <script defer src="../cases/aubo_i10/trace.js"></script>
+  <script defer src="assets/execution-model.js"></script>
+  <script defer src="assets/execution-scene.js"></script>
+  <script defer src="assets/execution.js"></script>
+</head>
+<body>
+<header><strong>✳　ROBOTICS / FIELD NOTES</strong><a href="README.md">01　阅读本节笔记 ↗</a></header>
+<main>
+  <div class="kicker">MOTION EXECUTION　 /　 AUBO i10　 ·　 2026.12.08</div>
+  <h1>从接收轨迹到停稳</h1>
+  <p>把一次 20 秒的运动和两次毫秒级的启动分开看。所有读数来自历史日志。</p>
+  <nav aria-label="选择回放章节">
+    <button id="run">01　全段反馈 <small>第六轴 · 秒</small></button>
+    <button id="startup">02　启动对照 <small>两次试验 · 毫秒</small></button>
+  </nav>
+  <section class="lab" aria-label="右臂执行记录">
+    <div class="stage">
+      <div class="label"><b id="heading"></b><span>离线回放 · SVG</span></div>
+      <div id="chart"></div>
+      <div id="legend"></div>
+    </div>
+    <aside>
+      <div class="label"><b id="phase" aria-live="polite"></b><output id="time"></output></div>
+      <h2 id="title"></h2>
+      <p id="explain"></p>
+      <div id="metrics"></div>
+      <small id="detail"></small>
+    </aside>
+    <div class="transport">
+      <input type="range" id="seek" min="0" max="1000000" value="0" aria-label="拖动时间线">
+      <div class="row">
+        <button id="play">播放</button><button id="replay">重播</button>
+        <button id="next">下一事件 →</button>
+        <select id="speed" aria-label="播放倍速">
+          <option value="0.5">0.5×</option><option value="1" selected>1×</option>
+          <option value="2">2×</option><option value="4">4×</option>
+        </select>
+        <small id="scale"></small>
+      </div>
+    </div>
+  </section>
+  <p class="tip">点图例查看字段含义，点图中位置跳转。空格播放或暂停，方向键前后跳到事件。到达末尾自动暂停。</p>
+  <details><summary>数据来源、时钟与读图方法</summary>
+    <p>全段按主机记录事件的时间 unix_s 排序，从发送意图开始。灰线预览全程实测，彩色点停在已记录的帧，连线只表示趋势。控制柜目标与实测几乎重合，读数栏可看细小差别。两列均来自右臂状态流，和 Action 反馈中的跟踪误差分开读。</p>
+    <p>启动对照把两次请求起点各自设为零，使用主机单调时钟。上排止于首条伺服指令返回，下排止于首个异常反馈。两次试验条件不同。圆点定位事件，挨得很近的两条记录请用“下一事件”分开看。</p>
+    <a href="../cases/aubo_i10/README.md">案例与字段出处</a> · <a href="../cases/aubo_i10/trace.js">数据摘录</a> · <a href="assets/execution-model.js">时间模型</a>
+  </details>
+</main>
+</body>
+</html>

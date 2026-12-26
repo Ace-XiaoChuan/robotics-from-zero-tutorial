@@ -191,4 +191,4 @@ python "$il/corrective_demonstrations.py" --checkpoint "$run/training/policy.pt"
 
 </details>
 
-[上一篇 · 18.4 闭环评估](04_policy_rollout.md) · [第 18 章目录与视觉 BC 路线](README.md#practice-outline) · [独立评估与泛化](../20_generalization_sim2real/README.md)
+[上一篇 · 18.4 闭环评估](04_policy_rollout.md) · [下一篇 · 18.6 操作任务与视觉示教数据](06_visual_demonstrations.md) · [第 18 章目录](README.md#practice-outline) · [独立评估与泛化](../20_generalization_sim2real/README.md)

@@ -12,7 +12,7 @@
 
 读训练配置或日志时，可先查[训练与交互术语汇总](training_terms.md)：对照 sample、batch、iteration、step、epoch、episode、trajectory、rollout，结合梯度累积、机械臂示教和 PPO 的数字例子理解计数关系。
 
-已系统阅读《动手学深度学习》大部分内容后，按[机械臂操作学习路线](robot_learning_roadmap.md)继续：快速检查机器人数据与低维 BC，重点学习闭环执行和失败分析，再进入视觉 BC 与 ACT；通用基础按需回查，Diffusion Policy、强化学习与 VLA 按研究问题选读。具体阶段与完成标准见[第十八章学习路线](18_imitation_learning/README.md#practice-outline)。
+按[机器人学习路线图](../../README.md#robot-learning)从视觉 BC 进入 ACT，随后重点学习 Diffusion Policy 和 Flow Matching，再研究 VLA 与 RUA 如何完成多任务操作。按实验查[第十八章实践目录](18_imitation_learning/README.md#practice-outline)，按方法查[机械臂操作学习路线](robot_learning_roadmap.md)。通用基础按需回查。
 
 ## 按模型理解与修改深度选择内容
 
