@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>平均 50 Hz，每轮都准时吗？ · 运动执行 05</title>
+  <link rel="stylesheet" href="../01_execution_overview/assets/execution.css">
+  <link rel="stylesheet" href="assets/realtime.css">
+  <script defer src="assets/realtime-model.js"></script>
+  <script defer src="assets/realtime-scene.js"></script>
+  <script defer src="assets/realtime.js"></script>
+</head>
+<body>
+<header><strong>✳　ROBOTICS / FIELD NOTES</strong><a href="README.md">05　阅读本节笔记 ↗</a></header>
+<main>
+  <div class="kicker">MOTION EXECUTION　 /　 REAL-TIME CONTROL</div>
+  <h1>平均 50 Hz，每轮都准时吗？</h1>
+  <p>用四轮控制看懂周期和截止时间，再放大其中一轮，看看延迟怎样改变目标角。</p>
+  <nav aria-label="选择主题">
+    <button id="period">01　周期与抖动 <small>四轮控制</small></button>
+    <button id="timing">02　目标角与延迟 <small>放大第三轮</small></button>
+  </nav>
+  <section class="lab" aria-label="实时控制交互笔记">
+    <div class="stage">
+      <div class="label">
+        <b id="heading"></b>
+        <select id="scenario" aria-label="切换时间安排"></select>
+      </div>
+      <div id="chart"></div>
+      <div id="legend" aria-label="点击查看字段"></div>
+    </div>
+    <aside>
+      <div class="label"><b id="phase" aria-live="polite"></b><output id="time"></output></div>
+      <h2 id="title"></h2>
+      <p id="explain"></p>
+      <div id="metrics"></div>
+      <small id="detail"></small>
+    </aside>
+    <div class="transport">
+      <input type="range" id="seek" min="0" value="0" aria-label="主机单调时间">
+      <div class="row">
+        <button id="play">播放</button><button id="replay">重播</button><button id="next">下一步 →</button>
+        <select id="speed" aria-label="播放倍速">
+          <option value="0.5">0.5×</option><option value="1" selected>1×</option>
+          <option value="2">2×</option><option value="4">4×</option>
+        </select>
+        <small id="scale"></small>
+      </div>
+    </div>
+  </section>
+  <p class="tip" id="tip"></p>
+  <details>
+    <summary>时间、目标角和示例参数</summary>
+    <p>横轴采用主机单调时间，以轨迹开始为 0 ms。周期 20 ms，计划开始后 8 ms 内写完算准时。读、算、写各需 1、2、2 ms。所有时长都是教学设定，浅色轮廓表示尚未走过的部分。</p>
+    <p>第二页放大 40～50 ms。轨迹从 0 rad 匀速走到 0.050 rad，时长 100 ms。沿用 i10 控制入口的取时方式，计算使用本轮实际开始时刻。页面只演示主机给出的目标角，不模拟电机运动。</p>
+    <a href="README.md#timing">目标角的计算</a> · <a href="../03_time_and_clocks/README.md#execution-clock">控制线程的时钟</a> · <a href="assets/realtime-model.js">时间模型</a>
+  </details>
+</main>
+</body>
+</html>

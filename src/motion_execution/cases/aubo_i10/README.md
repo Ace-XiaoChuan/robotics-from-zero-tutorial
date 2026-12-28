@@ -1,6 +1,6 @@
 # AUBO i10 右臂运动执行案例
 
-本文行数：104行，预期阅读时长：6分钟
+本文行数：126行，预期阅读时长：7分钟
 
 以下摘自 2026 年 12 月加油项目的历史记录。路径相对于外部工程 `i10_rh56_refueling_ws/`，用于追溯。读本专题只需要本仓库。日期按试验发生时间，后续取回的控制柜日志另注。
 
@@ -36,7 +36,7 @@
 
 一次试验中，右臂回调空白期间的探针覆盖约 2.905 s，发布完成计数增加 290，执行端在源帧年龄约 3.001 s 时停止。发布调用完成只能说明驱动走到了这一步。还需沿传输、接收、回调和采纳记录继续查。
 
-出处为 `doc/assembly_contract.md` 中的反馈发布探针与接收记录，检索“290次”。
+出处为 `doc/assembly_contract.md` 中的反馈发布探针与接收记录，检索“290次”。[06 · 两段通信的检查点](../../06_industrial_communication/README.md#missing)
 
 <a id="clock"></a>
 
@@ -66,15 +66,26 @@
 
 旧版执行包中，关节速度上限 10°/s、加速度上限 0.5°/s²。原始五次样条峰值加速度约 3.508°/s²。准备程序连续三次把全段时间乘 1.5，将 155.145 s 拉长到 523.613 s，最终样条峰值速度约 0.398°/s。净空试验中途人工取消，记录已确认停稳。这两个时长均来自轨迹文件。后来项目已调整定时方案。
 
-出处为 `artifacts/hardware/servo_startup_clearance_180_20261208_003/timing_diagnosis.json` 及同目录 README。
+[复算三次时间缩放](../../04_trajectory_execution/README.md#speed) · [查看第六轴第一段的加速度峰值](../../04_trajectory_execution/trajectory_lab.html#stretch)
+
+<details>
+<summary>怎样从历史文件复核峰值和停止结果？</summary>
+
+试验目录为 `artifacts/hardware/servo_startup_clearance_180_20261208_003/`。根目录的 `timing_diagnosis.json` 和 README 保存原始定时、每轮复核结果和最终峰值。以下文件在该试验的 `segments/diagnostic_180deg/` 下。
+
+- `package/timed_raw.json` 和 `package/trajectory.json` 各含 4997 个路点，关节顺序同 A。按各自的 `time_from_start_s`、位置、速度和加速度重建分段五次曲线，最终峰值可与 `package/validation.json` 对照。
+- [实验台模型](../../04_trajectory_execution/assets/trajectory-model.js)仅摘取原始首段时长、第六轴加速度多项式和全段统计量。以首段经过时间除以段长得到进度 $u$，加速度约为 $-47.4713u^3+76.6506u^2-30.2140u$（°/s²）。图中各倍率由同一曲线换算，未使用编码器读数。
+- `execution/motion/summary.json` 记录 `cancelled`、`at_target=false` 和 `stopped_confirmed=true`。这份摘要未列出 Action 终态码。
+
+</details>
 
 <a id="queue"></a>
 
 ## E · 规划队列满，12 月 1 日
 
-100 Hz 试验中，接受目标约 3.73 s 后在预抓取阶段收到 `servoJoint` 返回 2，项目记录为 `AUBO_QUEUE_FULL`。后续 50 Hz 试验的 −13 表示请求被忽略。仅凭后一次错误码无法判断先前队列满的原因。
+100 Hz 试验中，从主机记录目标接受到记录失败，事件墙钟相差约 3.728 s。预抓取阶段 `servoJoint` 返回 2，项目记录为 `AUBO_QUEUE_FULL`。后续 50 Hz 试验的 −13 表示请求被忽略。仅凭后一次错误码无法判断先前队列满的原因。
 
-出处为 `artifacts/hardware/fastdds_real_twist_20261201_003/diagnostic_summary.json`。
+出处为 `artifacts/hardware/fastdds_real_twist_20261201_003/` 下的 `diagnostic_summary.json` 和 `pregrasp_execution/events.jsonl`。时间差取 `failure.unix_s − goal_accepted.unix_s`。[06 · 队列与调用间隔](../../06_industrial_communication/README.md#servo)
 
 <a id="buffer"></a>
 
@@ -83,6 +94,17 @@
 69 次 `pathBufferAppend` 成功，随后 `pathBufferEval` 返回 −5，未进入 `movePathBuffer`。12 月 24 日对同一份 682 点历史输入做了求值对照。速度与加速度数组都留空时返回 −5，显式给出六轴限制时返回 0、缓存有效。对照到求值为止。
 
 出处为 `artifacts/hardware/taught_twist_single_view_20261216_001/segments/twist_50deg_accel10_001/execution/motion/events.jsonl` 及 `artifacts/hardware/buffer_eval_20261224_001/` 下的 `historical_empty.jsonl`、`historical_limits.jsonl`。
+
+[逐批回放 69 次追加](../../06_industrial_communication/communication_lab.html#buffer) · [对照两组求值结果](../../06_industrial_communication/communication_lab.html#compare) · [06 · 判断是否执行](../../06_industrial_communication/README.md#comparison)
+
+<details>
+<summary>怎样核对两次试验的打点和调用顺序？</summary>
+
+12 月 16 日的[数据摘录](buffer-trace.js)取 `events.jsonl` 中分配、追加和求值的返回码记录，用各自的 `monotonic_s` 减去分配记录的时刻，四舍五入到微秒。同目录 `request.json` 中 `data.points = 682`、`interval_s = 0.020`、`duration_s = 13.62`。各批点数按最多 10 点推算，单条追加日志只记录 API、时刻和返回码。最终状态来自 `result.json`。
+
+12 月 24 日的 `check.cpp` 用类型 2 分配缓存，逐批追加，每批最多 10 点。求值返回 0 才进入有效性轮询。两份 JSONL 没有逐步的耗时，回放按步骤并排比较，未将它们拼接到 16 日的时间轴上。
+
+</details>
 
 <a id="startup"></a>
 

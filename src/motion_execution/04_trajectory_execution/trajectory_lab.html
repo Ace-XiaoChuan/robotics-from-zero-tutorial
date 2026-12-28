@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>两个路点之间，关节该走多快？ · 运动执行 04</title>
+  <link rel="stylesheet" href="../01_execution_overview/assets/execution.css">
+  <link rel="stylesheet" href="assets/trajectory.css">
+  <script defer src="assets/trajectory-model.js"></script>
+  <script defer src="assets/trajectory-scene.js"></script>
+  <script defer src="assets/trajectory.js"></script>
+</head>
+<body>
+<header><strong>✳　ROBOTICS / FIELD NOTES</strong><a href="README.md">04　阅读本节笔记 ↗</a></header>
+<main>
+  <div class="kicker">MOTION EXECUTION　 /　 TRAJECTORY</div>
+  <h1>两个路点之间，关节该走多快？</h1>
+  <p>从一条 100 ms 的轨迹开始，找出控制周期之间的速度峰值，再看一条真实轨迹被放慢的原因。</p>
+  <nav aria-label="选择实验">
+    <button id="curve">01　插值 <small>空值与零值</small></button>
+    <button id="stretch">02　放慢 <small>i10 第六轴</small></button>
+    <button id="result">03　判定 <small>反馈与容差</small></button>
+  </nav>
+  <section class="lab" aria-label="离线轨迹实验台">
+    <div class="stage">
+      <div class="label"><b id="heading"></b><select id="scenario" aria-label="选择路点字段、时间倍率或反馈情形"></select></div>
+      <div id="chart"></div>
+      <div id="legend" aria-label="选择图例查看解释"></div>
+    </div>
+    <aside>
+      <div class="label"><b id="phase" aria-live="polite"></b><output id="time"></output></div>
+      <h2 id="title"></h2>
+      <p id="explain"></p>
+      <div id="metrics"></div>
+      <small id="detail"></small>
+    </aside>
+    <div class="transport">
+      <input type="range" id="seek" min="0" max="10000" value="0" aria-label="轨迹经过时间">
+      <div class="row">
+        <button id="play">播放</button><button id="replay">重播</button><button id="next">下一步 →</button>
+        <select id="speed" aria-label="播放倍速">
+          <option value="0.5">0.5×</option><option value="1" selected>1×</option>
+          <option value="2">2×</option><option value="4">4×</option>
+        </select>
+        <small id="scale"></small>
+      </div>
+    </div>
+  </section>
+  <p class="tip">点击图中位置跳转，点图例查看字段。空格播放或暂停，左右键逐步查看。切换插值保留时刻，切换时间倍率保留段内进度。</p>
+  <details><summary>怎样读图？哪些数据来自 i10？</summary>
+    <p>横轴从轨迹起点开始计时。插值算例从 0 走到 0.050 rad，空心圆是间隔 20 ms 的理想采样。白线随时间移动，彩色点给出曲线上这一刻的值。速度限制 0.90 rad/s 仅用于演示。线性段在末点按 Humble JTC 的返回值补零。</p>
+    <p>放慢实验只画 i10 历史轨迹第一段第六轴的加速度绝对值。以原始曲线为基准，时间乘 k，加速度除以 k²。红虚线为 0.5°/s² 上限。面板的全程时长和速度峰值覆盖全部 4997 个路点。</p>
+    <p>判定实验从目标已接受、开始采样时算起，使用线性轨迹与假设反馈。按整数毫秒计时，每 20 ms 检查一次位置，点之间沿用上一轮结果。图中只展示到当前轮，末点 100 ms，时间宽限 40 ms，末帧停在控制器判定终态的时刻。未模拟电机与消息传输。</p>
+    <a href="README.md#interpolation">公式和 JTC 源码</a> · <a href="../cases/aubo_i10/README.md#speed">i10 数据出处</a> · <a href="README.md#result">容差示例</a> · <a href="assets/trajectory-model.js">计算模型</a>
+  </details>
+</main>
+</body>
+</html>

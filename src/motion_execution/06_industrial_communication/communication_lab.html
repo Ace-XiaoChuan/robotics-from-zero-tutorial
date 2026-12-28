@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>控制柜收到了，机械臂动了吗？ · 运动执行 06</title>
+  <link rel="stylesheet" href="../01_execution_overview/assets/execution.css">
+  <link rel="stylesheet" href="assets/communication.css">
+  <script defer src="../cases/aubo_i10/buffer-trace.js"></script>
+  <script defer src="assets/communication-model.js"></script>
+  <script defer src="assets/communication-scene.js"></script>
+  <script defer src="assets/communication.js"></script>
+</head>
+<body>
+<header><strong>✳　ROBOTICS / FIELD NOTES</strong><a href="README.md">06　阅读本节笔记 ↗</a></header>
+<main>
+  <div class="kicker">MOTION EXECUTION　 /　 COMMUNICATION</div>
+  <h1>控制柜收到了，机械臂动了吗？</h1>
+  <p>跟踪一条关节目标，再看 682 个点全部上传后，程序停在了哪一步。</p>
+  <nav aria-label="选择实验">
+    <button id="servo">01　命令与反馈 <small>时序示意</small></button>
+    <button id="buffer">02　逐批上传 <small>12 月 16 日</small></button>
+    <button id="compare">03　求值对照 <small>12 月 24 日</small></button>
+  </nav>
+  <section class="lab" aria-label="工业通信离线实验台">
+    <div class="stage">
+      <div class="label">
+        <b id="heading"></b>
+        <span id="source"></span>
+        <select id="scenario" aria-label="切换调用结果">
+          <option value="ok">调用成功</option>
+          <option value="full">队列满</option>
+        </select>
+      </div>
+      <div id="chart"></div>
+      <div id="legend" aria-label="点击查看字段"></div>
+    </div>
+    <aside>
+      <div class="label"><b id="phase"></b><output id="time"></output></div>
+      <h2 id="title" aria-live="polite"></h2>
+      <p id="explain"></p>
+      <div id="metrics"></div>
+      <small id="detail"></small>
+    </aside>
+    <div class="transport">
+      <input type="range" id="seek" min="0" value="0" aria-label="回放进度">
+      <div class="row">
+        <button id="play">播放</button><button id="replay">重播</button><button id="next">下一步 →</button>
+        <select id="speed" aria-label="播放倍速">
+          <option value="0.5">0.5×</option><option value="1" selected>1×</option>
+          <option value="2">2×</option><option value="4">4×</option>
+        </select>
+        <small id="scale"></small>
+      </div>
+    </div>
+  </section>
+  <p class="tip"><span id="tip"></span>点击图例查字段，左右键逐步查看。播放时可以暂停、拖动时间线或调整倍速。</p>
+  <details>
+    <summary>怎样读时间？哪些值来自历史记录？</summary>
+    <p>命令与反馈只看一次调用。时刻、传输用时和角度均为示意，行距不代表时长。第六轴目标为 0.010 rad。沿用同一主机单调时钟，箭头上的圆点表示示意传输进度。到达后才更新读数，未模拟后续发点及机械动力学。</p>
+    <p>逐批上传按主机单调时间排列，零点为分配结果的记录时刻。每格对应一次追加返回，点数按每批最多 10 点推算。末格只有 2 点。求值对照来自另一次试验，各步按等长演示时间排列，横向只比较处理阶段。</p>
+    <a href="README.md#rpc">RPC 与 RTDE</a> · <a href="../cases/aubo_i10/README.md#buffer">案例 F</a> · <a href="README.md#comparison">求值参数</a> · <a href="assets/communication-model.js">回放模型</a>
+  </details>
+</main>
+</body>
+</html>

@@ -1,6 +1,6 @@
 # 01 机械臂运动执行全貌
 
-本文行数：217行，预期阅读时长：15分钟
+本文行数：257行，预期阅读时长：16分钟
 
 <a id="developer-overview"></a>
 
@@ -8,11 +8,52 @@
 
 一次 i10 右臂净空试验中，上层程序提交了包含 **42 个路点**的轨迹。轨迹时长约 **18.23 秒**，控制器按 **50 Hz** 更新。若每个控制周期只取一个路点，42 个点不到一秒就会用完。那之后的十几秒，机械臂依据什么运动？
 
-**上层交给控制器的是一张带时间的目标表。控制器反复看表，算出此刻该到哪里。驱动把这个目标交给控制柜，关节反馈告诉我们实际到了哪里。**
+**上层交给控制器的是一张带时间的目标表。控制器反复看表，算出此刻该到哪里。上位机上的硬件驱动程序把目标发给控制柜，控制柜传回的关节反馈告诉我们实际到了哪里。**
 
 可以把它想成坐高铁。时刻表列出几个站的到达时间，列车仍要在站与站之间持续运行和控制。机械臂也类似：路点规定若干时刻的目标，插值补出中间时刻的目标，伺服系统再让关节跟随。
 
-> 阅读提示：这一节先建立“轨迹目标 → 周期目标 → 设备反馈”的总图。`ros2_control` 里面的控制器、硬件接口和控制循环如果暂时分不清，可以先继续往下读，第二章会用 Panda 假硬件和 i10 配置逐层拆开。[转到 02 · ROS 2 Control 控制架构](../02_ros2_control/README.md#developer-overview)
+### i10 总体物理架构
+
+沿实线看目标怎样变成关节运动，沿虚线看实际位置怎样传回上位机。图中只画出一个关节，六个关节共用上位机与控制柜之间的网络连接。
+
+- 蓝色：上位机、轨迹控制器、硬件驱动程序。
+- 黄色：机械臂控制柜。
+- 绿色：伺服驱动器、电机、编码器。
+
+```mermaid
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Arial, sans-serif", "primaryColor": "#eef2ff", "primaryTextColor": "#172033", "primaryBorderColor": "#5367b8", "textColor": "#172033", "lineColor": "#64748b", "secondaryColor": "#f7f9fc", "tertiaryColor": "#ffffff", "clusterBkg": "#f7f9fc", "clusterBorder": "#8794b8", "edgeLabelBackground": "#ffffff"}}}%%
+flowchart TB
+    subgraph PC["上位机 · 运行 ROS 2 的电脑"]
+        APP["ros2_control<br/>轨迹控制器 JTC"]
+        DRIVER["硬件驱动程序 · i10 硬件插件<br/>通过厂商 SDK 收发数据"]
+        APP -->|本周期的六轴目标角| DRIVER
+        DRIVER -.->|关节状态接口| APP
+    end
+    CTRL["i10 控制柜 · 厂商控制软件<br/>接收目标，汇总关节状态"]
+    subgraph AXIS["关节执行系统"]
+        DRIVE["伺服驱动器<br/>调节电机电流"]
+        MOTOR["电机带动关节转动"]
+        SENSOR["编码器测量位置"]
+        DRIVE -->|电流| MOTOR
+        MOTOR -.-> SENSOR
+        SENSOR -.->|位置反馈| DRIVE
+    end
+    DRIVER -->|网线 · RPC 调用 servoJoint| CTRL
+    CTRL -.->|网线 · RTDE 反馈帧| DRIVER
+    CTRL -->|伺服指令| DRIVE
+    DRIVE -.->|关节状态| CTRL
+    style PC fill:#f7f9fc,stroke:#8794b8,color:#172033
+    style AXIS fill:#f7f9fc,stroke:#8794b8,color:#172033
+    classDef component fill:#eef2ff,stroke:#5367b8,color:#172033
+    classDef actuator fill:#e1f5ef,stroke:#277965,color:#133d35
+    class APP,DRIVER component
+    style CTRL fill:#fff3d8,stroke:#ab7324,color:#513711
+    class DRIVE,MOTOR,SENSOR actuator
+    linkStyle default stroke-width:2px
+```
+
+- **硬件驱动程序**是上位机上的 C++ 软件。后文说的“驱动收到一帧反馈”，就是控制柜发出一帧 RTDE 数据，i10 硬件插件通过 SDK 收到它并[更新反馈缓存](../02_ros2_control/README.md#rtde)。控制循环会读到哪一帧，见[100 Hz 反馈与 50 Hz 控制循环](../03_time_and_clocks/README.md#feedback-rates)。
+- **伺服驱动器**是给电机供电并调节电流的电子设备。图中按功能把它和电机、编码器画在一起，具体装在控制柜里还是关节内，要看对应机型的硬件设计。
 
 [打开 i10 真机日志回放](execution_lab.html) · [查看原始记录出处](../cases/aubo_i10/README.md#clearance)
 
@@ -55,11 +96,11 @@
 
 ## 2. 一张目标表是怎样交到机械臂手里的？
 
-先沿着这次 i10 的**伺服执行路线**看一遍。这里的控制柜是机械臂配套的控制设备，上位机则是运行任务程序和 ROS 2 的电脑。
+把上位机里的软件展开，沿着这次 i10 的**伺服执行路线**看每一步把什么交给了谁。
 
 ```mermaid
 %%{init: {"theme": "base", "themeVariables": {"fontFamily": "Arial, sans-serif", "primaryColor": "#eef2ff", "primaryTextColor": "#172033", "primaryBorderColor": "#5367b8", "lineColor": "#53617a", "secondaryColor": "#f7f9fc", "tertiaryColor": "#ffffff", "clusterBkg": "#f7f9fc", "clusterBorder": "#8794b8", "edgeLabelBackground": "#ffffff"}}}%%
-flowchart LR
+flowchart TB
     subgraph HOST[上位机]
         TASK[任务程序<br/>右臂末端沿给定轴走一小段]
         EXEC[执行程序<br/>构造六关节轨迹并提交 Action 目标]
@@ -72,17 +113,16 @@ flowchart LR
         HW --> SDK
     end
 
-    subgraph ROBOT[i10 控制柜]
-        CABINET[控制柜与关节驱动<br/>让各关节跟随目标]
-    end
+    CABINET[i10 控制柜与关节执行系统<br/>让各关节跟随目标]
 
-    SDK --> CABINET
-    CABINET -->|关节位置、速度、模式等反馈| HW
-    HW -.->|更新状态，供下一轮控制和执行监视使用| JTC
+    SDK -->|六轴目标角| CABINET
+    CABINET -.->|关节位置、速度和模式| HW
+    HW -.->|更新关节状态| JTC
     style HOST fill:#f7f9fc,stroke:#8794b8,color:#172033
-    style ROBOT fill:#f7f9fc,stroke:#8794b8,color:#172033
     classDef component fill:#eef2ff,stroke:#5367b8,color:#172033,stroke-width:1px
-    class TASK,EXEC,JTC,HW,SDK,CABINET component
+    class TASK,EXEC,JTC,HW,SDK component
+    style CABINET fill:#fff3d8,stroke:#ab7324,color:#513711
+    linkStyle default stroke-width:2px
 ```
 
 图中的 JTC 和 i10 硬件插件都在上位机上，运行在 [`ros2_control` 控制框架](../02_ros2_control/README.md#developer-overview)中。框架提供统一的关节接口，硬件插件通过厂商 SDK 与 i10 控制柜通信。这里先看交接关系即可，控制器管理器怎样调度 JTC、资源管理器怎样管理接口，可在[第二章的组件图](../02_ros2_control/README.md#developer-overview)中继续查看。图中有三个名称容易混为一谈。

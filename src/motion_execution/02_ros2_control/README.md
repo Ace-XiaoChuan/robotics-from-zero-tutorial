@@ -1,6 +1,6 @@
 # 02 ROS 2 Control 控制架构
 
-本文行数：312行，预期阅读时长：16分钟
+本文行数：381行，预期阅读时长：18分钟
 
 <a id="developer-overview"></a>
 
@@ -115,7 +115,64 @@ cm->write(execution_time, elapsed);
 | ② `update()` | CM → JTC | JTC 读到 0.009 rad，按时间插值得到 0.010 rad，算出误差 0.001 rad，把 0.010 rad 写入 `commands_[5]` |
 | ③ `write()` | CM → RM → i10 硬件插件 | 插件检查许可、故障和伺服状态，通过 SDK 的 `servoJoint` 发送整组六轴目标，第六个数为 0.010 rad |
 
-同一轮的 `update()` 还会调度已激活的关节状态广播器。它读到的第六轴位置是 **0.009 rad**。即使 JTC 已写好新目标，状态接口里的值也要等后续 `read()` 取得新反馈才会变化。广播器本身还按配置的频率发布，所以某一条 `/joint_states` 消息也不一定恰好对应每次控制器更新。
+<a id="rtde"></a>
+
+### 反馈缓存里的 0.009 rad 从哪里来？
+
+i10 硬件插件通过 **RTDE（Real-Time Data Exchange，实时数据交换）** 向控制柜订阅六轴状态。每收到一帧，SDK 就调用插件注册的回调函数，更新反馈缓存。轮到 `read()` 时，插件直接把最新角度和角速度复制到状态接口，省去了每轮向控制柜查询再等待回答的过程。
+
+插件还通过 **RPC（Remote Procedure Call，远程过程调用）** 调用控制柜的函数。一次 RPC 查询得到一次回答，RTDE 订阅成功后会持续收到数据。这个项目用 RTDE 收反馈，用 RPC 调用 `servoJoint` 发目标。遨博的 RTDE 本身也支持写入数据。参见[遨博 SDK 功能模块](https://docs.aubo-robotics.cn/aubo_sdk_docs/guide_sdk/2_sdk_function_module.html)和[RTDE 协议说明](https://docs.aubo-robotics.cn/aubo_sdk_docs/guide_sdk/3_protocol/2_rtde_protocol.html)。
+
+<details>
+<summary>对照 i10 源码，从订阅字段追到 positions_[5]</summary>
+
+在 i10 工程的 `tools/aubo_driver_vendor/aubo_ros2_driver/src/aubo_hardware_interface.cpp` 中，先找 `setTopic`。下面只调整了排版。
+
+```cpp
+const int topic = rtde_->setTopic(
+    false,
+    {"R1_actual_q", "R1_actual_qd", "R1_robot_mode", "R1_safety_mode", "R1_target_q"},
+    100, 0);
+```
+
+`false` 表示从控制柜订阅，`100` 是请求频率（Hz），`0` 是 RTDE 通道号。这里的 `topic` 由厂商 SDK 管理，与 ROS 2 话题分属两套通信机制。
+
+| [遨博 RTDE 字段](https://docs.aubo-robotics.cn/aubo_sdk_docs/guide_sdk/9_appendix/2_rtde_recipe.html) | 这一帧里有什么 |
+| --- | --- |
+| `R1_actual_q`、`R1_actual_qd` | 六轴实际角度（rad）和角速度（rad/s），各 6 个数 |
+| `R1_robot_mode`、`R1_safety_mode` | 机器人运行模式和安全模式 |
+| `R1_target_q` | 控制柜报告的六轴目标角（rad）。它与上位机 JTC 本轮刚算出的目标可能对应不同时刻 |
+
+`subscribe` 注册的回调按上述顺序解析数据。沿第六轴看，实际角度由 `R1_actual_q` 的第六个元素经 `feedback_.accept(...)` 存入 `feedback_.q[5]`。回调更新缓存和控制线程复制缓存时用同一把锁，避免读到两帧拼在一起的位置和速度。
+
+```cpp
+// read() 中已有反馈帧时的数据复制部分，省略加锁和有效性检查
+positions_ = feedback_.q;
+velocities_ = feedback_.qd;
+```
+
+复制后，JTC 就能通过第六轴的位置状态接口读到 `positions_[5]`。后续回调即使更新了 `feedback_.q[5]`，也要等下一次 `read()` 才会影响这个状态接口。
+
+</details>
+
+<a id="feedback-rates"></a>
+
+i10 驱动按 100 Hz 请求反馈，控制线程按 50 Hz 取最新值。两者独立运行，`read()` 无需等满两帧。见[第 03 章的逐帧时间表](../03_time_and_clocks/README.md#feedback-rates)。
+
+### RTDE 和 JSB 都传递关节状态，各自传给谁？
+
+沿着 20 ms 这一轮的第六轴反馈，可以看到同一个数经过了两段通信，中间由硬件插件的 `read()` 衔接。
+
+```text
+i10 控制柜 ──RTDE──→ 插件缓存 0.009 rad
+                         │ read()
+                         ↓
+                  位置状态接口 0.009 rad
+                     ├──→ JTC 用来检查跟踪误差
+                     └──→ JSB ──/joint_states──→ ROS 2 数据采集节点
+```
+
+CM 在同一轮 `update()` 中调度 JTC 和 JSB。即使 JTC 已写入 0.010 rad 的目标，JSB 从状态接口读到的仍是 **0.009 rad**。
 
 ### 20 ms 落后了 0.001 rad，40 ms 怎么办？
 
@@ -128,7 +185,23 @@ cm->write(execution_time, elapsed);
 | 从 20 ms 读到的位置出发，到 40 ms 的目标总共需要转多少？ | 0.020 − 0.009 | 0.011 rad |
 | 到了 40 ms 这一轮，还差多少？ | 0.020 − 0.0195 | 0.0005 rad |
 
-第二行才是 JTC 在 40 ms 这一轮算出的跟踪误差。这里说的“这一轮读到”也很重要。i10 驱动通过 RTDE 接收控制柜的状态流，按 100 Hz 请求反馈。`read()` 取最新缓存，设备测量、主机收帧和控制循环取值各有自己的时刻。
+第二行才是 JTC 本轮算出的跟踪误差。两次反馈都是假设值，不能据此推断误差会逐轮减半，或实际角度总会落后于目标。
+
+<a id="vendor-feedback"></a>
+
+### 换一台机械臂，还要用 RTDE 吗？
+
+**RTDE 这个名字有多家厂商使用。** 许多机械臂都能向上位机反馈关节状态，具体开放哪些数据、能否连续订阅、用什么协议，要看型号和控制柜提供的接口。以读取实际角度和角速度为例。
+
+| 设备 | 上位机怎样取反馈 | 实际角度（rad） | 实际角速度（rad/s） |
+| --- | --- | --- | --- |
+| 遨博 i10 | 通过 [AUBO SDK](https://docs.aubo-robotics.cn/aubo_sdk_docs/guide_sdk/3_protocol/2_rtde_protocol.html) 订阅 RTDE 字段 | `R1_actual_q` | `R1_actual_qd` |
+| 优傲 UR | 按 [UR RTDE 协议](https://docs.universal-robots.com/tutorials/communication-protocol-tutorials/rtde-guide.html) 配置输出字段 | `actual_q` | `actual_qd` |
+| Franka FR3 | 通过 [FCI（Franka Control Interface）](https://frankarobotics.github.io/docs/overview.html) 读取 [RobotState](https://frankarobotics.github.io/libfranka/pylibfranka/latest/api/state.html) | `state.q` | `state.dq` |
+
+遨博和优傲都叫 RTDE，但订阅步骤和数据包格式不同，客户端不能直接互换。换成 Franka 时，连通信接口的名称也变了。**对 JTC 来说，共同点在硬件插件提供的关节接口。** 各插件把反馈按关节名映射到 `position` 和 `velocity` 状态接口。只要命令接口也满足要求，按新机械臂配置好关节名、顺序和单位，就可以复用 JTC 的轨迹算法。
+
+厂商通信的细节见[第 06 章的 RTDE 数据包对照](../06_industrial_communication/README.md#protocol)。接下来再换一种情况，看看没有控制柜和网络反馈的 Panda 假硬件怎样提供同样的接口。
 
 <a id="panda"></a>
 
@@ -253,11 +326,9 @@ Panda 控制器管理器的更新频率配置为 100 Hz，名义周期 10 ms。�
 
 <a id="feedback"></a>
 
-## 7. i10 驱动一直在发布，执行程序为什么还会说反馈过期？
+## 7. 查看反馈时，应该看哪个接口？
 
-[一次 i10 历史记录](../cases/aubo_i10/README.md#feedback)里，右臂执行端有一段时间没有收到状态回调。这段空白内，驱动探针首末两次采样相隔约 2.905 s，发布完成计数增加了 290。执行端在最后一帧有效状态的年龄达到约 3.001 s 时停止。
-
-先分清程序说的是哪一种反馈。
+同一帧设备状态可能出现在好几处。排查问题时，先确定要看的是谁读到的值。
 
 | 关注的问题 | 看哪里 | 数据怎样到达这里 |
 | --- | --- | --- |
@@ -266,11 +337,9 @@ Panda 控制器管理器的更新频率配置为 100 Hz，名义周期 10 ms。�
 | 这条轨迹跟得怎么样？ | `FollowJointTrajectory` 的反馈 | JTC 把同一轮的 `desired`、`actual` 和 `error` 交给 Action 客户端 |
 | 右臂执行程序还有新鲜的设备状态吗？ | `/right_arm/hardware_status` | i10 插件在 RTDE 回调中另外发布，执行程序独立接收、校验和采纳 |
 
-最后一行是这个项目专门增加的监视途径。驱动侧记录发出一条消息后，还要经过传输、订阅回调和数据校验，执行程序才可能用它刷新状态。以这套实现为例，收到重复序号时，回调次数会增加，最后有效帧的时间保持不变。
+最后一行是 i10 项目专门增加的监视途径。它直接从 RTDE 回调发出，绕过了 JSB。看到 `/joint_states` 正常更新，仍需单独检查执行程序有没有收到并采纳 `hardware_status`。
 
-这里的两个间隔都用主机单调时钟。2.905 s 衡量探针覆盖了多久。3.001 s 衡量从最后采纳帧在驱动端记录的接收时刻，到执行端检查时经过了多久。消息排队占用的时间也算在内。
-
-**这次记录中，发布调用在完成，接收侧却出现了回调空白。** 下一步应核对订阅端有没有取到消息、回调有没有得到调度。有回调时，再按 `callback_id` 对照到达记录与采纳结果。已有记录没有确定消息停在哪一步，也没有把这次故障归因于重复帧。
+**第 03 章时间问题索引**　[谁按周期执行，谁收到消息才处理？](../03_time_and_clocks/README.md#triggers) · [一帧晚到 2 ms，误差会变多少？](../03_time_and_clocks/README.md#feedback-rates) · [驱动一直在发布，为什么执行端仍会超时？](../03_time_and_clocks/README.md#freshness)
 
 <details>
 <summary>沿 Humble 源码核对一次从接收轨迹到写入关节的过程</summary>
